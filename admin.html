@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121010">
+<title>Admin Upload • Mehndi Design Gallery</title>
+<style>
+:root{
+  color-scheme:dark;
+  --surface:#1c1817; --gold:#d9a54c; --cream:#f6dcab; --line:#ffffff26;
+  --bg:#121010; --card:#241f1d; --ink:#f3ece6; --muted:#b8aca4;
+  --on-gold:#1d1206; --ok:#4ade80; --err:#f87171; --gap:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+button,input,a{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px}
+.head-inner{max-width:920px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-family:Georgia,serif;font-weight:400;font-size:1.3rem;color:var(--cream)}
+header .sub{font-size:.82rem;color:var(--muted)}
+
+main{max-width:920px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px;padding-bottom:48px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:1rem;font-weight:600;color:var(--cream);margin-bottom:10px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 16px;border-radius:99px;border:1px solid var(--line);background:#ffffff12;min-height:38px;font-size:.9rem;text-decoration:none;transition:background .15s,border-color .15s}
+.btn:hover:not(:disabled){background:#ffffff22}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--on-gold);font-weight:600}
+.btn.primary:hover:not(:disabled){background:#e5b35c}
+.btn.danger{color:#fca5a5;border-color:#f8717144}
+.btn.danger:hover:not(:disabled){background:#f8717122}
+.btn.small{padding:5px 11px;min-height:30px;font-size:.8rem}
+
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:200px}
+.field label{font-size:.8rem;color:var(--muted)}
+input[type="text"],input[type="url"],input[type="password"]{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;font-size:.92rem;min-height:38px
+}
+input::placeholder{color:#8f847d}
+
+/* Drop zone */
+#dropZone{
+  margin-top:12px;border:2px dashed #ffffff38;border-radius:14px;background:var(--card);
+  padding:32px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s
+}
+#dropZone:hover,#dropZone.drag{border-color:var(--gold);background:#2e251a}
+#dropZone .dz-icon{width:42px;height:42px;margin:0 auto 10px;color:var(--gold)}
+#dropZone p{color:var(--cream);font-size:1rem;margin-bottom:4px}
+#dropZone .hint{color:var(--muted);font-size:.84rem}
+
+.url-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.url-row input{flex:1;min-width:220px}
+
+/* Upload status list */
+#uploads{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.up-item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:.85rem}
+.up-thumb{width:42px;height:42px;border-radius:8px;object-fit:cover;background:#161211;flex:none}
+.up-info{flex:1;min-width:0;overflow:hidden}
+.up-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.up-msg{font-size:.78rem;color:var(--muted)}
+.up-item.ok .up-msg{color:var(--ok)}
+.up-item.err .up-msg{color:var(--err)}
+
+/* Designs bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.badge{font-size:.78rem;padding:3px 10px;border-radius:99px;background:#ffffff14;color:var(--muted)}
+.badge.dirty{background:#d9a54c2e;color:var(--cream);border:1px solid #d9a54c66}
+
+/* Grid */
+#listGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:var(--gap)}
+.item-card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.item-img-btn{display:block;width:100%;aspect-ratio:3/4;background:#161211;overflow:hidden;padding:0}
+.item-img-btn img{width:100%;height:100%;object-fit:cover;display:block}
+.item-body{padding:8px;display:flex;flex-direction:column;gap:6px}
+.item-body input{padding:6px 8px;min-height:32px;font-size:.82rem;border-radius:8px}
+.item-meta{font-size:.72rem;color:var(--muted);display:flex;justify-content:space-between}
+.item-actions{display:flex;gap:5px;justify-content:space-between}
+.item-actions .btn{flex:1}
+
+#empty{text-align:center;color:var(--muted);padding:32px 12px;font-size:.92rem}
+
+.note{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.5}
+.note code{background:#ffffff14;padding:1px 5px;border-radius:5px;color:var(--cream)}
+
+/* Stats */
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat-val{font-size:1.55rem;font-weight:700;color:var(--cream);line-height:1.1}
+.stat-label{font-size:.78rem;color:var(--muted);margin-top:4px}
+.country-list{display:flex;flex-direction:column;gap:8px}
+.country-row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.country-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem}
+.country-name{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.country-counts{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.country-bar{height:4px;border-radius:99px;background:#ffffff14;margin-top:6px;overflow:hidden}
+.country-bar span{display:block;height:100%;background:var(--gold);border-radius:99px}
+#statsEmpty{text-align:center;color:var(--muted);padding:18px 12px;font-size:.88rem}
+
+/* Preview lightbox */
+#lightbox{position:fixed;inset:0;z-index:50;background:#080606fa;display:flex;flex-direction:column;height:100vh;height:100dvh}
+.lb-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:10px}
+#lbStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+#lbImg{max-width:100%;max-height:100%;object-fit:contain}
+.round{width:42px;height:42px;border-radius:50%;background:#ffffff22;display:grid;place-items:center}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:#2e2826;border:1px solid var(--line);color:#fff;padding:10px 18px;border-radius:12px;font-size:.88rem;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div>
+      <h1>Admin Upload</h1>
+      <div class="sub">Upload images to ImgBB &amp; sync with Firebase RTDB</div>
+    </div>
+    <a class="btn" href="index.html">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      View Gallery
+    </a>
+  </div>
+</header>
+
+<main>
+  <!-- Upload panel -->
+  <section class="panel" aria-labelledby="uploadHeading">
+    <h2 id="uploadHeading">Upload Images (ImgBB API v1)</h2>
+
+    <div class="row">
+      <div class="field">
+        <label for="apiKey">ImgBB API Key</label>
+        <div class="row" style="flex-wrap:nowrap">
+          <input id="apiKey" type="password" value="3d3fce2f98969b7ea973be197927d15b" autocomplete="off" spellcheck="false">
+          <button id="toggleKey" class="btn small" type="button" style="min-height:38px">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="customTitle">Title (optional, for single upload / URL)</label>
+        <input id="customTitle" type="text" placeholder="e.g. Bridal Arabic Mehndi">
+      </div>
+    </div>
+
+    <div id="dropZone" role="button" tabindex="0" aria-label="Drag and drop, paste, or click to browse images">
+      <svg class="dz-icon" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <p>Drag &amp; drop or paste images here</p>
+      <div class="hint">Or click to browse from your computer (max 32 MB per image)</div>
+    </div>
+    <input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+    <div class="url-row">
+      <input id="imageUrl" type="url" placeholder="Or paste an image URL to upload via ImgBB…">
+      <button id="uploadUrlBtn" class="btn primary" type="button">Upload URL</button>
+    </div>
+
+    <div id="uploads" aria-live="polite"></div>
+  </section>
+
+  <!-- JSON & Gallery panel -->
+  <section class="panel" aria-labelledby="jsonHeading">
+    <div class="bar">
+      <div class="row">
+        <h2 id="jsonHeading" style="margin:0">Designs (<span id="count">0</span>)</h2>
+        <span id="statusBadge" class="badge">Connecting…</span>
+      </div>
+      <div class="row">
+        <button id="loadJsonBtn" class="btn small" type="button">Open JSON</button>
+        <input id="jsonFileInput" type="file" accept=".json,application/json" hidden>
+        <button id="copyJsonBtn" class="btn small" type="button">Copy JSON</button>
+        <button id="downloadJsonBtn" class="btn small" type="button">Download</button>
+        <button id="saveJsonBtn" class="btn primary small" type="button">Save designs.json</button>
+      </div>
+    </div>
+
+    <div id="listGrid"></div>
+    <p id="empty" hidden>No designs in <code>designs.json</code> yet. Upload an image above to add your first design.</p>
+
+    <p class="note">
+      Gallery reads exclusively from <code>designs.json</code>: thumbnails load in the grid and full images open in the lightbox.
+      After uploading, click <strong>Save designs.json</strong> (or <strong>Download</strong> and replace the <code>designs.json</code> file next to <code>index.html</code>).
+    </p>
+  </section>
+
+  <!-- Visitor Statistics panel -->
+  <section class="panel" aria-labelledby="statsHeading">
+    <div class="bar">
+      <div class="row">
+        <h2 id="statsHeading" style="margin:0">Visitor Statistics</h2>
+        <span id="statsUpdated" class="badge">stats.json</span>
+      </div>
+      <div class="row">
+        <button id="refreshStatsBtn" class="btn small" type="button">Refresh</button>
+        <button id="downloadStatsBtn" class="btn small" type="button">Download stats.json</button>
+        <button id="resetStatsBtn" class="btn small danger" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-val" id="statTotalVisits">0</div>
+        <div class="stat-label">Total Visits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statUniqueVisitors">0</div>
+        <div class="stat-label">Unique Visitors</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statCountryCount">0</div>
+        <div class="stat-label">Countries</div>
+      </div>
+    </div>
+
+    <div id="countryList" class="country-list"></div>
+    <p id="statsEmpty" hidden>No visits recorded yet. Open <code>index.html</code> via <code>python server.py</code> to track visits in <code>stats.json</code>.</p>
+  </section>
+</main>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Full image preview" hidden>
+  <div class="lb-top">
+    <span id="lbTitle"></span>
+    <button id="lbClose" class="round" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="lbStage"><img id="lbImg" alt=""></div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+const IMGBB_ENDPOINT = "https://api.imgbb.com/1/upload";
+const DATA_URL = "designs.json";
+const API_URL = "/api/designs";
+
+const $ = id => document.getElementById(id);
+
+let designs = [];
+let dirty = false;
+let autoSave = false;
+let fileHandle = null;
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.hidden = true, 2800);
+}
+
+function setDirty(flag) {
+  dirty = flag;
+  const b = $("statusBadge");
+  if (flag) {
+    b.textContent = autoSave ? "Saving to RTDB…" : "Unsaved changes";
+    b.classList.add("dirty");
+  } else {
+    b.textContent = autoSave ? "RTDB • Synced" : "Saved";
+    b.classList.remove("dirty");
+  }
+}
+
+async function autoSaveToServer() {
+  if (!autoSave) return false;
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: jsonText()
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || ("HTTP " + res.status));
+    setDirty(false);
+    return true;
+  } catch (e) {
+    toast("Auto-save failed: " + e.message);
+    $("statusBadge").textContent = "Auto-save failed";
+    $("statusBadge").classList.add("dirty");
+    return false;
+  }
+}
+
+async function markChanged() {
+  setDirty(true);
+  if (autoSave) await autoSaveToServer();
+}
+
+function cleanTitle(name) {
+  return (name || "Mehndi Design")
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() || "Mehndi Design";
+}
+
+function jsonText() {
+  return JSON.stringify(designs, null, 2) + "\n";
+}
+
+/* ---------- API Key toggle ---------- */
+$("toggleKey").onclick = () => {
+  const inp = $("apiKey");
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  $("toggleKey").textContent = show ? "Hide" : "Show";
+};
+
+/* ---------- Load designs from Firebase RTDB via server.py ---------- */
+async function loadDesigns() {
+  try {
+    const apiRes = await fetch(API_URL, { cache: "no-store" });
+    if (apiRes.ok) {
+      const payload = await apiRes.json();
+      if (payload && payload.autoSave) {
+        autoSave = true;
+        designs = Array.isArray(payload.designs) ? payload.designs : [];
+        setDirty(false);
+        renderList();
+        return;
+      }
+    }
+    throw new Error("API unavailable");
+  } catch (e) {
+    designs = [];
+    $("statusBadge").textContent = "Server offline";
+    toast("Start python server.py to connect to Firebase RTDB");
+  }
+  renderList();
+}
+
+/* ---------- Render thumbnail grid ---------- */
+function renderList() {
+  $("count").textContent = designs.length;
+  const grid = $("listGrid");
+  grid.innerHTML = "";
+  $("empty").hidden = designs.length > 0;
+
+  designs.forEach((d, idx) => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+
+    const imgBtn = document.createElement("button");
+    imgBtn.type = "button";
+    imgBtn.className = "item-img-btn";
+    imgBtn.setAttribute("aria-label", "Preview full image: " + (d.title || d.id));
+    imgBtn.onclick = () => openPreview(d);
+
+    const img = new Image();
+    img.loading = "lazy";
+    img.alt = d.title || d.id;
+    img.onerror = () => {
+      if (d.full && img.src !== d.full) img.src = d.full;
+    };
+    img.src = d.thumb || d.full;
+    imgBtn.append(img);
+
+    const body = document.createElement("div");
+    body.className = "item-body";
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.value = d.title || "";
+    titleInput.placeholder = "Title";
+    titleInput.ariaLabel = "Design title";
+    titleInput.onchange = () => {
+      d.title = titleInput.value.trim() || d.id;
+      markChanged();
+    };
+
+    const meta = document.createElement("div");
+    meta.className = "item-meta";
+    meta.textContent = (d.w && d.h) ? `${d.w}×${d.h}` : d.id;
+
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn small";
+    copyBtn.textContent = "Copy URL";
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(d.full);
+        toast("Full image URL copied");
+      } catch (e) {
+        toast("Could not copy URL");
+      }
+    };
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn small danger";
+    delBtn.textContent = "Remove";
+    delBtn.onclick = async () => {
+      designs.splice(idx, 1);
+      renderList();
+      await markChanged();
+      toast(autoSave ? "Removed & auto-saved to designs.json" : "Removed from JSON list (remember to save)");
+    };
+
+    actions.append(copyBtn, delBtn);
+    body.append(titleInput, meta, actions);
+    card.append(imgBtn, body);
+    grid.append(card);
+  });
+}
+
+/* ---------- Lightbox preview (loads full image) ---------- */
+function openPreview(d) {
+  $("lbTitle").textContent = d.title || d.id;
+  const img = $("lbImg");
+  img.alt = d.title || d.id;
+  img.onerror = () => {
+    if (d.thumb && img.src !== d.thumb) img.src = d.thumb;
+    else toast("Image failed to load");
+  };
+  img.src = d.full;
+  $("lightbox").hidden = false;
+  $("lbClose").focus();
+}
+function closePreview() {
+  $("lightbox").hidden = true;
+  $("lbImg").src = "";
+}
+$("lbClose").onclick = closePreview;
+$("lightbox").onclick = e => { if (e.target === $("lightbox") || e.target === $("lbStage")) closePreview(); };
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("lightbox").hidden) closePreview(); });
+
+/* ---------- Upload to ImgBB API v1 ---------- */
+function addUploadRow(label, previewSrc) {
+  const row = document.createElement("div");
+  row.className = "up-item";
+
+  const img = document.createElement("img");
+  img.className = "up-thumb";
+  img.alt = "";
+  if (previewSrc) img.src = previewSrc;
+
+  const info = document.createElement("div");
+  info.className = "up-info";
+  const name = document.createElement("div");
+  name.className = "up-name";
+  name.textContent = label;
+  const msg = document.createElement("div");
+  msg.className = "up-msg";
+  msg.textContent = "Uploading to ImgBB…";
+  info.append(name, msg);
+
+  row.append(img, info);
+  $("uploads").prepend(row);
+  return { row, img, msg };
+}
+
+async function uploadToImgBB(imagePayload, displayName, previewSrc) {
+  const key = $("apiKey").value.trim();
+  if (!key) {
+    toast("Enter your ImgBB API key first");
+    return;
+  }
+
+  const ui = addUploadRow(displayName, previewSrc);
+  const form = new FormData();
+  form.append("key", key);
+  form.append("image", imagePayload);
+  if (displayName) form.append("name", displayName.replace(/\.[^.]+$/, ""));
+
+  try {
+    const res = await fetch(IMGBB_ENDPOINT, { method: "POST", body: form });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.data) {
+      throw new Error((json.error && json.error.message) || ("HTTP " + res.status));
+    }
+
+    const d = json.data;
+    const fullUrl = (d.image && d.image.url) || d.url;
+    const thumbUrl = (d.medium && d.medium.url) || d.display_url || fullUrl;
+
+    // Avoid duplicate IDs
+    let id = d.id || ("img-" + Date.now());
+    if (designs.some(x => x.id === id)) id += "-" + Date.now().toString(36);
+
+    const entry = {
+      id,
+      title: cleanTitle(displayName || d.title),
+      full: fullUrl,
+      thumb: thumbUrl,
+      w: Number(d.width) || 0,
+      h: Number(d.height) || 0
+    };
+
+    designs.unshift(entry);
+    renderList();
+    const savedNow = await markChanged();
+
+    ui.img.src = thumbUrl;
+    ui.row.classList.add("ok");
+    ui.msg.textContent = savedNow
+      ? "Uploaded • Saved to Firebase RTDB"
+      : "Uploaded • Pending save";
+    toast(savedNow ? ("Uploaded & saved: " + entry.title) : ("Uploaded: " + entry.title));
+  } catch (err) {
+    ui.row.classList.add("err");
+    ui.msg.textContent = "Upload failed: " + err.message;
+    toast("Upload failed: " + err.message);
+  }
+}
+
+async function handleFiles(fileList) {
+  const files = [...fileList].filter(f => f.type.startsWith("image/"));
+  if (!files.length) {
+    toast("Please select image files");
+    return;
+  }
+  const typedTitle = $("customTitle").value.trim();
+  const useCustom = files.length === 1 && typedTitle;
+
+  for (const file of files) {
+    const label = useCustom ? typedTitle : file.name;
+    const objUrl = URL.createObjectURL(file);
+    await uploadToImgBB(file, label, objUrl);
+    URL.revokeObjectURL(objUrl);
+  }
+  if (useCustom) $("customTitle").value = "";
+}
+
+/* Drop zone events */
+const dz = $("dropZone");
+dz.onclick = () => $("fileInput").click();
+dz.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); } };
+$("fileInput").onchange = e => {
+  handleFiles(e.target.files);
+  e.target.value = "";
+};
+
+["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
+  e.preventDefault();
+  dz.classList.add("drag");
+}));
+["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => {
+  e.preventDefault();
+  dz.classList.remove("drag");
+}));
+dz.addEventListener("drop", e => {
+  if (e.dataTransfer && e.dataTransfer.files.length) {
+    handleFiles(e.dataTransfer.files);
+  }
+});
+
+/* Paste image from clipboard */
+document.addEventListener("paste", e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  const imgFiles = [];
+  for (const item of items) {
+    if (item.type.startsWith("image/")) {
+      const f = item.getAsFile();
+      if (f) imgFiles.push(f);
+    }
+  }
+  if (imgFiles.length) {
+    e.preventDefault();
+    handleFiles(imgFiles);
+  }
+});
+
+/* Upload by image URL */
+$("uploadUrlBtn").onclick = async () => {
+  const url = $("imageUrl").value.trim();
+  if (!url) {
+    toast("Paste an image URL first");
+    return;
+  }
+  const title = $("customTitle").value.trim() || url.split("/").pop().split("?")[0] || "image";
+  $("uploadUrlBtn").disabled = true;
+  await uploadToImgBB(url, title, url);
+  $("uploadUrlBtn").disabled = false;
+  $("imageUrl").value = "";
+  $("customTitle").value = "";
+};
+
+/* ---------- Save / Download / Copy / Open designs.json ---------- */
+function downloadJson() {
+  const blob = new Blob([jsonText()], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "designs.json";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setDirty(false);
+  toast("Downloaded designs.json — replace the file next to index.html");
+}
+
+$("downloadJsonBtn").onclick = downloadJson;
+
+$("saveJsonBtn").onclick = async () => {
+  if (autoSave) {
+    const ok = await autoSaveToServer();
+    if (ok) toast("Saved designs.json");
+    return;
+  }
+  if (window.showSaveFilePicker) {
+    try {
+      if (!fileHandle) {
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName: "designs.json",
+          types: [{ description: "JSON file", accept: { "application/json": [".json"] } }]
+        });
+      }
+      const writable = await fileHandle.createWritable();
+      await writable.write(jsonText());
+      await writable.close();
+      setDirty(false);
+      toast("Saved designs.json");
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      fileHandle = null;
+    }
+  }
+  downloadJson();
+};
+
+$("copyJsonBtn").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(jsonText());
+    toast("JSON copied to clipboard");
+  } catch (e) {
+    toast("Could not copy JSON");
+  }
+};
+
+$("loadJsonBtn").onclick = () => $("jsonFileInput").click();
+$("jsonFileInput").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)) throw new Error("Expected a JSON array");
+    designs = parsed;
+    setDirty(false);
+    $("statusBadge").textContent = "Opened " + file.name;
+    renderList();
+    toast("Loaded " + designs.length + " designs");
+  } catch (err) {
+    toast("Invalid JSON: " + err.message);
+  }
+  e.target.value = "";
+};
+
+addEventListener("beforeunload", e => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+/* ---------- Visitor Statistics (stats.json) ---------- */
+const STATS_URL = "stats.json";
+const STATS_API_URL = "/api/stats";
+let latestStats = { totalVisits: 0, uniqueVisitors: 0, countryCount: 0, countries: {}, visitors: {}, lastUpdated: null };
+
+function countryFlag(code) {
+  if (!code || code.length !== 2 || code === "XX") return "🌍";
+  const up = code.toUpperCase();
+  if (!/^[A-Z]{2}$/.test(up)) return "🌍";
+  return String.fromCodePoint(...[...up].map(c => 127397 + c.charCodeAt(0)));
+}
+
+function renderStats(stats) {
+  latestStats = stats || latestStats;
+  const totalVisits = Number(latestStats.totalVisits) || 0;
+  const uniqueVisitors = Number(latestStats.uniqueVisitors) || 0;
+  const countriesObj = latestStats.countries && typeof latestStats.countries === "object" ? latestStats.countries : {};
+  const entries = Object.entries(countriesObj).sort((a, b) => (b[1].visits || 0) - (a[1].visits || 0));
+
+  $("statTotalVisits").textContent = totalVisits.toLocaleString();
+  $("statUniqueVisitors").textContent = uniqueVisitors.toLocaleString();
+  $("statCountryCount").textContent = entries.length.toLocaleString();
+
+  if (latestStats.lastUpdated) {
+    try {
+      $("statsUpdated").textContent = "Updated " + new Date(latestStats.lastUpdated).toLocaleString();
+    } catch (e) {
+      $("statsUpdated").textContent = "stats.json";
+    }
+  } else {
+    $("statsUpdated").textContent = "stats.json";
+  }
+
+  const list = $("countryList");
+  list.innerHTML = "";
+  $("statsEmpty").hidden = entries.length > 0;
+
+  entries.forEach(([name, info]) => {
+    const visits = Number(info.visits) || 0;
+    const unique = Number(info.unique) || 0;
+    const pct = totalVisits > 0 ? Math.max(2, Math.round((visits / totalVisits) * 100)) : 0;
+
+    const row = document.createElement("div");
+    row.className = "country-row";
+
+    const top = document.createElement("div");
+    top.className = "country-top";
+
+    const cname = document.createElement("div");
+    cname.className = "country-name";
+    const displayName = info.name || name;
+    cname.textContent = countryFlag(info.code) + " " + displayName + (info.code && info.code !== "XX" ? " (" + info.code + ")" : "");
+
+    const counts = document.createElement("div");
+    counts.className = "country-counts";
+    counts.textContent = `${unique} unique • ${visits} visits (${pct}%)`;
+
+    top.append(cname, counts);
+
+    const bar = document.createElement("div");
+    bar.className = "country-bar";
+    const fill = document.createElement("span");
+    fill.style.width = pct + "%";
+    bar.append(fill);
+
+    row.append(top, bar);
+    list.append(row);
+  });
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch(STATS_API_URL, { cache: "no-store" });
+    if (res.ok) {
+      const payload = await res.json();
+      if (payload && payload.stats) {
+        renderStats(payload.stats);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const res = await fetch(STATS_URL, { cache: "no-store" });
+    if (res.ok) {
+      renderStats(await res.json());
+      return;
+    }
+  } catch (e) {}
+  renderStats(latestStats);
+}
+
+$("refreshStatsBtn").onclick = async () => {
+  await loadStats();
+  toast("Statistics refreshed");
+};
+
+$("downloadStatsBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(latestStats, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "stats.json";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Downloaded stats.json");
+};
+
+$("resetStatsBtn").onclick = async () => {
+  if (!confirm("Reset all visitor statistics in stats.json?")) return;
+  try {
+    const res = await fetch("/api/stats/reset", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || ("HTTP " + res.status));
+    renderStats(data.stats);
+    toast("Statistics reset");
+  } catch (e) {
+    toast("Reset requires server.py to be running");
+  }
+};
+
+loadDesigns();
+loadStats();
+</script>
+</body>
+</html>

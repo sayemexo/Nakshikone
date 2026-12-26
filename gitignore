@@ -13,6 +13,7 @@ desktop.ini
 *.log
 .env
 .env.*
+*-firebase-adminsdk-*.json
 
 # Dependencies and deploy folders (if added later)
 node_modules/

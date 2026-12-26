@@ -102,40 +102,21 @@ header,.lb-top,.lb-bottom{touch-action:none}
 
 <script>
 /* =========================================================
-   SETTINGS: to add real images, edit only this section
+   SETTINGS: gallery loads exclusively from designs.json
    =========================================================
-   Each design:
+   Each design object in designs.json:
      id    : unique name (don't change it later; saved items rely on it)
      title : image name
      full  : direct link to the large image (lightbox and download)
-     thumb : link to a smaller image (grid), optional
+     thumb : link to a smaller image (grid)
      w, h  : original width and height in pixels, optional
              (keeps the grid from shifting while images load)
-
-   Option 1: add new entries to the DESIGNS list below.
-   Option 2: set DATA_URL to "designs.json" or an API that returns an
-             array in the same shape (needs the site to be hosted).
-   After adding real images, set DEMO_REPEAT = false.
 */
-const DEMO_REPEAT = true;   // true: repeat the demo images
-const DATA_URL    = "";     // e.g. "designs.json"
+const DEMO_REPEAT = false;
+const DATA_URL    = "/api/designs";
 const PAGE_SIZE   = 12;     // images added per scroll
 
-const B = "https://i.ibb.co/";
-let DESIGNS = [
-  { id:"bridal-hand", w:1024, h:1536,   title:"Intricate Bridal Mehndi",
-    full:B+"HDzk4YWS/Intricate-Bridal-Mehndi-Hand.png",
-    thumb:B+"27tfhPD9/Intricate-Bridal-Mehndi-Hand.png" },
-  { id:"floral-hand", w:1024, h:1536,   title:"Intricate Floral Mehndi",
-    full:B+"jkPdzShF/Intricate-Floral-Mehndi-Hand-Portrait.png",
-    thumb:B+"F4L9XF6t/Intricate-Floral-Mehndi-Hand-Portrait.png" },
-  { id:"bridal-fabric", w:1024, h:1536, title:"Elegant Bridal Henna",
-    full:B+"bT6qGzv/Elegant-Bridal-Henna-on-Embroidered-Fabric.png",
-    thumb:B+"2xFmpgM/Elegant-Bridal-Henna-on-Embroidered-Fabric.png" },
-  { id:"floral-fabric", w:1024, h:1536, title:"Elegant Floral Mehndi",
-    full:B+"8gQNw201/Elegant-Floral-Mehndi-on-Embroidered-Fabric.png",
-    thumb:B+"d4Hjv6r8/Elegant-Floral-Mehndi-on-Embroidered-Fabric.png" }
-];
+let DESIGNS = [];
 /* ====================== END SETTINGS ====================== */
 
 const $ = id => document.getElementById(id);
@@ -172,7 +153,7 @@ function addCard(d, i){
   const card = document.createElement("div");
   card.className = "card";
   const RATIOS = [1.5, 1.15, 1.3, 1.6, 1.0, 1.4, 1.5, 1.2];   // height/width (Pinterest look)
-  card.style.aspectRatio = "1 / " + RATIOS[i % RATIOS.length];
+  card.style.aspectRatio = (d.w > 0 && d.h > 0) ? (d.w + " / " + d.h) : ("1 / " + RATIOS[i % RATIOS.length]);
 
   const open = document.createElement("button");
   open.className = "open";
@@ -378,13 +359,34 @@ function setView(v){
 $("tabAll").onclick = () => setView("all");
 $("tabSaved").onclick = () => setView("saved");
 
+/* ---------- Visitor statistics ---------- */
+function trackVisit(){
+  try {
+    let vid = localStorage.getItem("mehediVisitorId");
+    if (!vid) {
+      vid = "v-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("mehediVisitorId", vid);
+    }
+    fetch("/api/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitorId: vid })
+    }).catch(() => {});
+  } catch(e) {}
+}
+
 async function start(){
+  trackVisit();
   if (DATA_URL) {
     try {
-      const res = await fetch(DATA_URL);
+      const res = await fetch(DATA_URL, { cache: "no-store" });
       if (!res.ok) throw new Error(res.status);
-      DESIGNS = await res.json();
-    } catch(e) { toast("Could not load new data, showing demo"); }
+      const data = await res.json();
+      DESIGNS = Array.isArray(data) ? data : (Array.isArray(data.designs) ? data.designs : []);
+    } catch(e) {
+      DESIGNS = [];
+      toast("Could not load designs from server");
+    }
   }
   updateCount();
   render();
