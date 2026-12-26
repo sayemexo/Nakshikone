@@ -270,17 +270,33 @@ function toast(msg){
 
 /* ---------- Lightbox ---------- */
 let lastFocus;
+let lbReqId = 0;
+function preloadNeighbors(){
+  [1,-1].forEach(s => {
+    const idx = (current + s + items.length) % items.length;
+    const d = items[idx];
+    if (d && d.full) {
+      const pre = new Image();
+      pre.src = d.full;
+    }
+  });
+}
 function openBox(i){
   lastFocus = document.activeElement;
   current = i;
   $("lightbox").hidden = false;
   try { history.pushState({lb:1}, ""); } catch(e) {}   // phone back button closes it
   paintBox();
+  preloadNeighbors();
   $("close").focus();
 }
 function hideBox(){
   if ($("lightbox").hidden) return;
   $("lightbox").hidden = true;
+  lbReqId++;
+  const img = $("lbImg");
+  img.dataset.id = "";
+  img.removeAttribute("src");
   if (view === "saved") render();
   else if (lastFocus) lastFocus.focus({preventScroll:true});
 }
@@ -293,10 +309,34 @@ addEventListener("popstate", hideBox);
 function paintBox(){
   const d = items[current];
   const img = $("lbImg");
-  if (img.dataset.id !== d.id + ":" + current) {
-    img.dataset.id = d.id + ":" + current;
+  const key = d.id + ":" + current;
+  if (img.dataset.id !== key) {
+    const req = ++lbReqId;
+    img.dataset.id = key;
     img.alt = d.title;
-    setSrc(img, d.full, d.thumb, () => toast("Image failed to load"));
+
+    // Show the already-cached grid thumbnail immediately so the previous
+    // image never lingers while the full-resolution image downloads.
+    if (d.thumb && d.thumb !== d.full) {
+      img.onerror = null;
+      img.src = d.thumb;
+    } else {
+      img.removeAttribute("src");
+    }
+
+    const loader = new Image();
+    loader.onload = () => {
+      if (req !== lbReqId) return;
+      img.onerror = null;
+      img.src = d.full;
+    };
+    loader.onerror = () => {
+      if (req !== lbReqId) return;
+      if (!d.thumb || img.getAttribute("src") !== d.thumb) {
+        toast("Image failed to load");
+      }
+    };
+    loader.src = d.full;
   }
   const demo = DEMO_REPEAT && view === "all";
   $("lbInfo").textContent = d.title + (demo ? "" : "  •  " + (current+1) + "/" + source().length);
@@ -312,10 +352,7 @@ function go(step){
   paintBox();
   if ($("lbImg").animate) $("lbImg").animate(
     [{opacity:0, transform:`translateX(${step*40}px)`},{opacity:1, transform:"none"}], 220);
-  [1,-1].forEach(s => {                       // preload neighbours
-    const d = items[current+s];
-    if (d) new Image().src = d.full;
-  });
+  preloadNeighbors();
 }
 
 $("prev").onclick = () => go(-1);
